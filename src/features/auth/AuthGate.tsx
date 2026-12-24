@@ -27,18 +27,19 @@ export function AuthGate({ children }: Props) {
   const [checkingStore, setCheckingStore] = useState(false);
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       setChecking(false);
       return;
     }
     let alive = true;
-    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+    client.auth.getSession().then(({ data, error: sessionError }) => {
       if (!alive) return;
       if (sessionError) setError(sessionError.message);
       setSession(data.session);
       setChecking(false);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, nextSession) => {
       if (event === "PASSWORD_RECOVERY") setMode("reset");
       setSession(nextSession);
       setNotice("");
@@ -51,15 +52,16 @@ export function AuthGate({ children }: Props) {
   }, []);
 
   useEffect(() => {
+    const client = supabase;
     let alive = true;
     async function loadMembership() {
-      if (!supabase || !session?.user) {
+      if (!client || !session?.user) {
         setMembership(null);
         setCheckingStore(false);
         return;
       }
       setCheckingStore(true);
-      const { data, error: membershipError } = await supabase
+      const { data, error: membershipError } = await client
         .from("store_members")
         .select("store_id, role, stores(name)")
         .eq("user_id", session.user.id)
@@ -80,13 +82,14 @@ export function AuthGate({ children }: Props) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     setLoading(true);
     setError("");
     setNotice("");
     try {
       if (mode === "register") {
-        const { data, error: authError } = await supabase.auth.signUp({
+        const { data, error: authError } = await client.auth.signUp({
           email: email.trim(),
           password,
           options: { data: { full_name: fullName.trim() } },
@@ -98,19 +101,19 @@ export function AuthGate({ children }: Props) {
           setNotice("Akun berhasil dibuat. Silakan lanjutkan pengaturan toko.");
         }
       } else if (mode === "forgot") {
-        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        const { error: resetError } = await client.auth.resetPasswordForEmail(email.trim(), {
           redirectTo: `${window.location.origin}/`,
         });
         if (resetError) throw resetError;
         setNotice("Tautan pemulihan password sudah diminta. Periksa email kamu.");
       } else if (mode === "reset") {
-        const { error: updateError } = await supabase.auth.updateUser({ password });
+        const { error: updateError } = await client.auth.updateUser({ password });
         if (updateError) throw updateError;
         setMode("login");
         setPassword("");
         setNotice("Password berhasil diperbarui. Silakan login kembali.");
       } else {
-        const { error: loginError } = await supabase.auth.signInWithPassword({
+        const { error: loginError } = await client.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
@@ -125,19 +128,20 @@ export function AuthGate({ children }: Props) {
 
   async function createStore(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase) return;
+    const client = supabase;
+    if (!client || !session?.user) return;
     setLoading(true);
     setError("");
     setNotice("");
     try {
-      const { error: createError } = await supabase.rpc("create_first_store", {
+      const { error: createError } = await client.rpc("create_first_store", {
         p_store_name: storeName.trim(),
       });
       if (createError) throw createError;
-      const { data, error: reloadError } = await supabase
+      const { data, error: reloadError } = await client
         .from("store_members")
         .select("store_id, role, stores(name)")
-        .eq("user_id", session!.user.id)
+        .eq("user_id", session.user.id)
         .limit(1)
         .maybeSingle();
       if (reloadError) throw reloadError;
@@ -164,6 +168,8 @@ export function AuthGate({ children }: Props) {
     );
   }
 
+  const client = supabase;
+
   if (checking) return <div className="auth-screen"><div className="auth-card">Memeriksa sesi MaduraMart...</div></div>;
 
   if (session && checkingStore) return <div className="auth-screen"><div className="auth-card">Memeriksa akses toko...</div></div>;
@@ -182,7 +188,7 @@ export function AuthGate({ children }: Props) {
           </form>
           {notice && <div className="auth-notice">{notice}</div>}
           {error && <div className="auth-error">{error}</div>}
-          <button className="auth-link" onClick={() => void supabase.auth.signOut()}>Keluar dari akun</button>
+          <button className="auth-link" onClick={() => void client.auth.signOut()}>Keluar dari akun</button>
         </section>
       </div>
     );
@@ -195,7 +201,7 @@ export function AuthGate({ children }: Props) {
         <div className="auth-session-strip">
           <span>{storeRelation?.name ?? "Toko MaduraMart"} · {membership.role}</span>
           <span>{session.user.email}</span>
-          <button onClick={() => void supabase.auth.signOut()}>Keluar</button>
+          <button onClick={() => void client.auth.signOut()}>Keluar</button>
         </div>
         {children}
       </>
