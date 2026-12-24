@@ -7,6 +7,7 @@ import {
 import { salesSeries, recentTransactions, topProducts } from "../features/dashboard/mockData";
 import { formatMoney, type CurrencyCode } from "../lib/currency";
 import { SalesChart } from "../features/dashboard/SalesChart";
+import { AuthGate } from "../features/auth/AuthGate";
 
 type NavItem = { label: string; icon: typeof LayoutDashboard; group: string };
 
@@ -24,7 +25,7 @@ const navItems: NavItem[] = [
 
 const currencyOptions: CurrencyCode[] = ["IDR", "USD", "SGD", "MYR", "EUR"];
 
-function App() {
+function DashboardApp() {
   const [active, setActive] = useState("Dashboard");
   const [currency, setCurrency] = useState<CurrencyCode>("IDR");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -126,4 +127,4 @@ function StatCard({ title, value, change, positive, note, icon, tone }: { title:
   return <article className="stat-card"><div className="stat-top"><span>{title}</span><div className={`stat-icon ${tone}`}>{icon}</div></div><div className="stat-value">{value}</div><div className="stat-bottom"><span className={`change ${positive ? "positive" : "negative"}`}>{positive ? <ArrowUpRight size={14}/> : <ArrowDownRight size={14}/>} {change}</span><span>{note}</span></div></article>;
 }
 
-export default App;
+export default function App() { return <AuthGate><DashboardApp /></AuthGate>; }

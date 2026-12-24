@@ -1,7 +1,7 @@
 {
   "name": "maduramart",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,7 +14,8 @@
     "lucide-react": "^0.468.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "recharts": "^2.15.0"
+    "recharts": "^2.15.0",
+    "@supabase/supabase-js": "^2.89.0"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.20",
