@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Box, ChartNoAxesCombined,
   ChevronDown, CircleHelp, CreditCard, LayoutDashboard, Menu, Package,
-  Search, Settings, ShoppingBag, ShoppingCart, Store, Users, Wallet, X,
+  Settings, ShoppingBag, ShoppingCart, Store, Users, Wallet, X,
 } from "lucide-react";
 import { salesSeries, recentTransactions, topProducts } from "../features/dashboard/mockData";
 import { formatMoney, type CurrencyCode } from "../lib/currency";
