@@ -83,7 +83,10 @@ function DashboardApp() {
           </div>
         </header>
 
-        <div className="page-content">
+       {active === "Produk" || active === "Persediaan" ? (
+  <ProductInventoryPage currency={currency} />
+) : (
+  <div className="page-content">
           <div className="welcome-row">
             <div><div className="eyebrow"><span className="eyebrow-line"/> DASHBOARD TOKO</div><h1>Selamat pagi, Admin <span>👋</span></h1><p className="page-subtitle">Berikut ringkasan performa toko kamu hari ini.</p></div>
             <div className="date-pill"><Activity size={15}/> Kamis, 24 Desember 2026</div>
@@ -117,8 +120,12 @@ function DashboardApp() {
             <div className="table-footer"><span>Menampilkan {recentTransactions.length} transaksi contoh</span><button onClick={() => setActive("Laporan")}>Lihat semua transaksi <span>→</span></button></div>
           </section>
 
-          <footer className="page-footer"><span>© 2026 MaduraMart. Semua hak dilindungi.</span><span>Dirancang untuk bisnis yang terus berkembang.</span></footer>
-        </div>
+         <footer className="page-footer">
+  <span>© 2026 MaduraMart. Semua hak dilindungi.</span>
+  <span>Dirancang untuk bisnis yang terus berkembang.</span>
+</footer>
+</div>
+)}
       </main>
     </div>
   );
