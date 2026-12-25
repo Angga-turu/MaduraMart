@@ -468,7 +468,12 @@
     flex-direction: column;
   }
 
-  /* RIWAYAT PERGERAKAN STOK */
+  .category-form-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* RIWAYAT PERGERAKAN STOK */
 
 .stock-history {
   background: #ffffff;
@@ -605,9 +610,5 @@
   .stock-history-heading {
     align-items: flex-start;
     flex-direction: column;
-  }
-}
-  .category-form-actions {
-    justify-content: flex-end;
   }
 }
