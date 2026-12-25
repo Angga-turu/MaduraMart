@@ -324,6 +324,143 @@
     flex-direction: column;
   }
 
+  /* Category Management */
+
+.category-management {
+  margin-bottom: 24px;
+  padding: 22px;
+  background: var(--card, #ffffff);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 14px;
+}
+
+.category-management-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.category-management-heading h2 {
+  margin: 0 0 5px;
+  font-size: 18px;
+}
+
+.category-management-heading p {
+  margin: 0;
+  color: #777;
+  font-size: 13px;
+}
+
+.category-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 16px;
+  background: #f8fafc;
+  border-radius: 10px;
+}
+
+.category-form label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.category-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #dce1e8;
+  border-radius: 8px;
+  background: white;
+  color: #222;
+}
+
+.category-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.category-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.category-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.category-item-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.category-item-name strong {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.category-item-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.category-item-actions button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  background: white;
+  cursor: pointer;
+}
+
+.category-item-actions button.danger {
+  color: #dc2626;
+}
+
+.category-empty {
+  padding: 22px;
+  border: 1px dashed #d1d5db;
+  border-radius: 10px;
+  color: #777;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .category-management-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .category-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .category-form-actions {
+    justify-content: flex-end;
+  }
+}
   .inventory-search-box {
     width: 100%;
   }
