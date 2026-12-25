@@ -16,6 +16,7 @@ import { formatMoney, type CurrencyCode } from "../lib/currency";
 import { SalesChart } from "../features/dashboard/SalesChart";
 import { AuthGate } from "../features/auth/AuthGate";
 import { ProductInventoryPage } from "../features/inventory/ProductInventoryPage";
+import { POSPage } from "../features/pos/POSPage";
 
 type NavItem = {
   label: string;
@@ -212,12 +213,12 @@ function DashboardApp() {
           </div>
         </header>
 
-        {/* HALAMAN PRODUK DAN PERSEDIAAN */}
-        {active === "Produk" || active === "Persediaan" ? (
-
-          <ProductInventoryPage currency={currency} />
-
-        ) : (
+       {/* HALAMAN KASIR */}
+{active === "Kasir / POS" ? (
+  <POSPage currency={currency} />
+) : active === "Produk" || active === "Persediaan" ? (
+  <ProductInventoryPage currency={currency} />
+) : (
 
           /* HALAMAN DASHBOARD */
           <div className="page-content">
