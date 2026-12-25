@@ -1,6 +1,15 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Search, Plus, Pencil, Trash2, Package, AlertTriangle, X } from "lucide-react";
+import {
+  Search,
+  Plus,
+  Pencil,
+  Trash2,
+  Package,
+  AlertTriangle,
+  X,
+  Tags,
+} from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { formatMoney, type CurrencyCode } from "../../lib/currency";
 
@@ -56,13 +65,24 @@ export function ProductInventoryPage({
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [storeId, setStoreId] = useState("");
+
   const [form, setForm] = useState<ProductForm>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+
+  const [categoryName, setCategoryName] = useState("");
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(
+    null,
+  );
+  const [showCategoryForm, setShowCategoryForm] = useState(false);
+  const [categorySaving, setCategorySaving] = useState(false);
+
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -103,6 +123,7 @@ export function ProductInventoryPage({
           )
           .eq("store_id", membership.store_id)
           .order("name"),
+
         supabase
           .from("categories")
           .select("id,name")
@@ -128,6 +149,10 @@ export function ProductInventoryPage({
     void loadData();
   }, []);
 
+  // ==========================================
+  // FORM PRODUK
+  // ==========================================
+
   function updateForm<K extends keyof ProductForm>(
     key: K,
     value: ProductForm[K],
@@ -145,6 +170,7 @@ export function ProductInventoryPage({
 
   function openEditForm(product: Product) {
     setEditingId(product.id);
+
     setForm({
       name: product.name,
       sku: product.sku,
@@ -156,6 +182,7 @@ export function ProductInventoryPage({
       stock_quantity: String(product.stock_quantity),
       min_stock: String(product.min_stock),
     });
+
     setError("");
     setMessage("");
     setShowForm(true);
@@ -163,6 +190,7 @@ export function ProductInventoryPage({
 
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (!supabase || !storeId) return;
 
     setSaving(true);
@@ -176,6 +204,8 @@ export function ProductInventoryPage({
       const quantity = Number(form.stock_quantity);
 
       if (
+        !form.name.trim() ||
+        !form.sku.trim() ||
         !Number.isFinite(cost) ||
         !Number.isFinite(selling) ||
         !Number.isFinite(minimum) ||
@@ -185,7 +215,7 @@ export function ProductInventoryPage({
         minimum < 0 ||
         quantity < 0
       ) {
-        throw new Error("Periksa kembali harga dan jumlah stok.");
+        throw new Error("Periksa kembali informasi produk, harga, dan stok.");
       }
 
       const payload = {
@@ -209,7 +239,9 @@ export function ProductInventoryPage({
         if (updateError) throw updateError;
 
         const original = products.find((item) => item.id === editingId);
-        const difference = quantity - Number(original?.stock_quantity || 0);
+
+        const difference =
+          quantity - Number(original?.stock_quantity || 0);
 
         if (difference !== 0) {
           const { error: stockError } = await supabase.rpc(
@@ -267,6 +299,7 @@ export function ProductInventoryPage({
       setShowForm(false);
       setForm(emptyForm);
       setEditingId(null);
+
       await loadData();
     } catch (err) {
       setError(
@@ -277,11 +310,124 @@ export function ProductInventoryPage({
     }
   }
 
+  // ==========================================
+  // MANAJEMEN KATEGORI
+  // ==========================================
+
+  function openCategoryForm(category?: Category) {
+    setEditingCategoryId(category?.id || null);
+    setCategoryName(category?.name || "");
+    setError("");
+    setMessage("");
+    setShowCategoryForm(true);
+  }
+
+  async function saveCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!supabase || !storeId) return;
+
+    const name = categoryName.trim();
+
+    if (!name) {
+      setError("Nama kategori wajib diisi.");
+      return;
+    }
+
+    if (name.length > 80) {
+      setError("Nama kategori maksimal 80 karakter.");
+      return;
+    }
+
+    setCategorySaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      if (editingCategoryId) {
+        const { error: updateError } = await supabase
+          .from("categories")
+          .update({ name })
+          .eq("id", editingCategoryId)
+          .eq("store_id", storeId);
+
+        if (updateError) throw updateError;
+
+        setMessage("Kategori berhasil diperbarui.");
+      } else {
+        const { error: insertError } = await supabase
+          .from("categories")
+          .insert({
+            store_id: storeId,
+            name,
+          });
+
+        if (insertError) throw insertError;
+
+        setMessage("Kategori baru berhasil ditambahkan.");
+      }
+
+      setShowCategoryForm(false);
+      setCategoryName("");
+      setEditingCategoryId(null);
+
+      await loadData();
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Kategori gagal disimpan.";
+
+      setError(
+        errorMessage.toLowerCase().includes("duplicate") ||
+          errorMessage.toLowerCase().includes("unique")
+          ? "Nama kategori tersebut sudah digunakan."
+          : errorMessage,
+      );
+    } finally {
+      setCategorySaving(false);
+    }
+  }
+
+  async function deleteCategory(category: Category) {
+    if (!supabase || !storeId) return;
+
+    const confirmed = window.confirm(
+      `Hapus kategori "${category.name}"? Produk yang menggunakan kategori ini tetap tersimpan, tetapi kategorinya akan dikosongkan.`,
+    );
+
+    if (!confirmed) return;
+
+    setError("");
+    setMessage("");
+
+    const { error: deleteError } = await supabase
+      .from("categories")
+      .delete()
+      .eq("id", category.id)
+      .eq("store_id", storeId);
+
+    if (deleteError) {
+      setError(
+        "Kategori gagal dihapus. Periksa hak akses akun atau koneksi database. " +
+          deleteError.message,
+      );
+      return;
+    }
+
+    setMessage("Kategori berhasil dihapus.");
+    await loadData();
+  }
+
+  // ==========================================
+  // STOK PRODUK
+  // ==========================================
+
   async function changeStock(product: Product, direction: 1 | -1) {
     if (!supabase) return;
 
     const raw = window.prompt(
-      `Masukkan jumlah stok ${direction === 1 ? "masuk" : "keluar"} untuk ${product.name}:`,
+      `Masukkan jumlah stok ${
+        direction === 1 ? "masuk" : "keluar"
+      } untuk ${product.name}:`,
     );
 
     if (raw === null) return;
@@ -314,10 +460,15 @@ export function ProductInventoryPage({
     await loadData();
   }
 
+  // ==========================================
+  // AKTIF / NONAKTIF PRODUK
+  // ==========================================
+
   async function toggleActive(product: Product) {
     if (!supabase) return;
 
     const action = product.is_active ? "menonaktifkan" : "mengaktifkan";
+
     if (!window.confirm(`Yakin ingin ${action} produk ${product.name}?`)) {
       return;
     }
@@ -333,9 +484,18 @@ export function ProductInventoryPage({
       return;
     }
 
-    setMessage(`Produk berhasil ${product.is_active ? "dinonaktifkan" : "diaktifkan"}.`);
+    setMessage(
+      `Produk berhasil ${
+        product.is_active ? "dinonaktifkan" : "diaktifkan"
+      }.`,
+    );
+
     await loadData();
   }
+
+  // ==========================================
+  // HAPUS PRODUK
+  // ==========================================
 
   async function deleteProduct(product: Product) {
     if (!supabase) return;
@@ -366,6 +526,10 @@ export function ProductInventoryPage({
     await loadData();
   }
 
+  // ==========================================
+  // PENCARIAN DAN FILTER
+  // ==========================================
+
   const visibleProducts = useMemo(() => {
     return products.filter((product) => {
       const text = [
@@ -391,10 +555,15 @@ export function ProductInventoryPage({
   }, [products, search, filter]);
 
   const activeCount = products.filter((item) => item.is_active).length;
+
   const lowStockCount = products.filter(
     (item) =>
       item.is_active && item.stock_quantity <= item.min_stock,
   ).length;
+
+  // ==========================================
+  // TAMPILAN
+  // ==========================================
 
   return (
     <main className="inventory-page">
@@ -406,8 +575,14 @@ export function ProductInventoryPage({
             Kelola produk, harga, kategori, dan stok tokomu.
           </p>
         </div>
-        <button className="inventory-primary" onClick={openAddForm}>
-          <Plus size={17} /> Tambah produk
+
+        <button
+          type="button"
+          className="inventory-primary"
+          onClick={openAddForm}
+        >
+          <Plus size={17} />
+          Tambah produk
         </button>
       </div>
 
@@ -416,10 +591,12 @@ export function ProductInventoryPage({
           <span>Total produk</span>
           <strong>{products.length}</strong>
         </div>
+
         <div>
           <span>Produk aktif</span>
           <strong>{activeCount}</strong>
         </div>
+
         <div className="inventory-warning-card">
           <span>Stok menipis</span>
           <strong>{lowStockCount}</strong>
@@ -429,6 +606,8 @@ export function ProductInventoryPage({
       {error && <div className="inventory-error">{error}</div>}
       {message && <div className="inventory-message">{message}</div>}
 
+      {/* FORM PRODUK */}
+
       {showForm && (
         <section className="inventory-form-panel">
           <div className="inventory-form-heading">
@@ -436,6 +615,7 @@ export function ProductInventoryPage({
               <h2>{editingId ? "Edit produk" : "Tambah produk baru"}</h2>
               <p>Isi informasi produk di bawah ini.</p>
             </div>
+
             <button
               className="inventory-icon-button"
               type="button"
@@ -485,6 +665,7 @@ export function ProductInventoryPage({
                 onChange={(e) => updateForm("category_id", e.target.value)}
               >
                 <option value="">Tanpa kategori</option>
+
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
@@ -559,6 +740,7 @@ export function ProductInventoryPage({
               >
                 Batal
               </button>
+
               <button
                 type="submit"
                 className="inventory-primary"
@@ -575,12 +757,116 @@ export function ProductInventoryPage({
         </section>
       )}
 
+      {/* MANAJEMEN KATEGORI */}
+
+      <section className="category-management">
+        <div className="category-management-heading">
+          <div>
+            <h2>
+              <Tags size={19} />
+              Kategori produk
+            </h2>
+            <p>Atur pengelompokan produk tokomu.</p>
+          </div>
+
+          <button
+            type="button"
+            className="inventory-primary"
+            onClick={() => openCategoryForm()}
+          >
+            <Plus size={16} />
+            Tambah kategori
+          </button>
+        </div>
+
+        {showCategoryForm && (
+          <form className="category-form" onSubmit={saveCategory}>
+            <label>
+              Nama kategori
+              <input
+                autoFocus
+                required
+                maxLength={80}
+                value={categoryName}
+                onChange={(event) => setCategoryName(event.target.value)}
+                placeholder="Contoh: Makanan dan Minuman"
+              />
+            </label>
+
+            <div className="category-form-actions">
+              <button
+                type="button"
+                className="inventory-secondary"
+                onClick={() => {
+                  setShowCategoryForm(false);
+                  setCategoryName("");
+                  setEditingCategoryId(null);
+                }}
+              >
+                Batal
+              </button>
+
+              <button
+                type="submit"
+                className="inventory-primary"
+                disabled={categorySaving}
+              >
+                {categorySaving
+                  ? "Menyimpan..."
+                  : editingCategoryId
+                    ? "Simpan perubahan"
+                    : "Simpan kategori"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {categories.length === 0 ? (
+          <div className="category-empty">
+            Belum ada kategori. Silakan tambahkan kategori produk.
+          </div>
+        ) : (
+          <div className="category-list">
+            {categories.map((category) => (
+              <div className="category-item" key={category.id}>
+                <div className="category-item-name">
+                  <Package size={17} />
+                  <strong>{category.name}</strong>
+                </div>
+
+                <div className="category-item-actions">
+                  <button
+                    type="button"
+                    title="Edit kategori"
+                    onClick={() => openCategoryForm(category)}
+                  >
+                    <Pencil size={15} />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="danger"
+                    title="Hapus kategori"
+                    onClick={() => void deleteCategory(category)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* DAFTAR PRODUK */}
+
       <section className="inventory-list">
         <div className="inventory-list-heading">
           <div>
             <h2>Daftar produk</h2>
             <p>{visibleProducts.length} produk ditemukan</p>
           </div>
+
           <div className="inventory-search-box">
             <Search size={16} />
             <input
@@ -599,6 +885,7 @@ export function ProductInventoryPage({
             ["inactive", "Nonaktif"],
           ].map(([value, label]) => (
             <button
+              type="button"
               key={value}
               className={filter === value ? "selected" : ""}
               onClick={() => setFilter(value)}
@@ -629,6 +916,7 @@ export function ProductInventoryPage({
                   <th>AKSI</th>
                 </tr>
               </thead>
+
               <tbody>
                 {visibleProducts.map((product) => {
                   const category = categories.find(
@@ -641,17 +929,29 @@ export function ProductInventoryPage({
                         <strong>{product.name}</strong>
                         <small>{category?.name || "Tanpa kategori"}</small>
                       </td>
+
                       <td>{product.sku}</td>
-                      <td>{formatMoney(Number(product.selling_price), currency)}</td>
+
                       <td>
-                        <strong>{product.stock_quantity}</strong> {product.unit}
+                        {formatMoney(
+                          Number(product.selling_price),
+                          currency,
+                        )}
+                      </td>
+
+                      <td>
+                        <strong>{product.stock_quantity}</strong>{" "}
+                        {product.unit}
+
                         {product.stock_quantity <= product.min_stock &&
                           product.is_active && (
                             <small className="inventory-low-label">
-                              <AlertTriangle size={12} /> Stok menipis
+                              <AlertTriangle size={12} />
+                              Stok menipis
                             </small>
                           )}
                       </td>
+
                       <td>
                         <span
                           className={
@@ -663,33 +963,47 @@ export function ProductInventoryPage({
                           {product.is_active ? "Aktif" : "Nonaktif"}
                         </span>
                       </td>
+
                       <td>
                         <div className="inventory-actions">
                           <button
+                            type="button"
                             title="Edit produk"
                             onClick={() => openEditForm(product)}
                           >
                             <Pencil size={15} />
                           </button>
+
                           <button
+                            type="button"
                             title="Stok masuk"
                             onClick={() => void changeStock(product, 1)}
                           >
                             + Stok
                           </button>
+
                           <button
+                            type="button"
                             title="Stok keluar"
                             onClick={() => void changeStock(product, -1)}
                           >
                             - Stok
                           </button>
+
                           <button
-                            title={product.is_active ? "Nonaktifkan" : "Aktifkan"}
+                            type="button"
+                            title={
+                              product.is_active
+                                ? "Nonaktifkan"
+                                : "Aktifkan"
+                            }
                             onClick={() => void toggleActive(product)}
                           >
                             {product.is_active ? "Nonaktifkan" : "Aktifkan"}
                           </button>
+
                           <button
+                            type="button"
                             className="danger"
                             title="Hapus produk"
                             onClick={() => void deleteProduct(product)}
