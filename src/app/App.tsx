@@ -8,6 +8,7 @@ import { salesSeries, recentTransactions, topProducts } from "../features/dashbo
 import { formatMoney, type CurrencyCode } from "../lib/currency";
 import { SalesChart } from "../features/dashboard/SalesChart";
 import { AuthGate } from "../features/auth/AuthGate";
+import { ProductInventoryPage } from "../features/inventory/ProductInventoryPage";
 
 type NavItem = { label: string; icon: typeof LayoutDashboard; group: string };
 
