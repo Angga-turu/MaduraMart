@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   Search,
@@ -39,6 +38,34 @@ type CheckoutResult = {
   change: number;
 };
 
+type Sale = {
+  id: string;
+  store_id: string;
+  receipt_number: string;
+  customer_name: string | null;
+  customer_phone: string | null;
+  subtotal: number;
+  discount_amount: number;
+  total_amount: number;
+  payment_method: string;
+  amount_paid: number;
+  change_amount: number;
+  status: string;
+  created_at: string;
+};
+
+type SaleItem = {
+  id: string;
+  sale_id: string;
+  store_id: string;
+  product_name: string;
+  product_sku: string;
+  unit: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+};
+
 type PrintedReceipt = {
   transaction: CheckoutResult;
   items: CartItem[];
@@ -75,6 +102,78 @@ export function POSPage({
   const [message, setMessage] = useState("");
   const [receipt, setReceipt] = useState<PrintedReceipt | null>(null);
 
+  // State riwayat transaksi
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
+  const [saleItems, setSaleItems] = useState<SaleItem[]>([]);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  // Mengambil riwayat transaksi dari database
+  async function loadHistory(targetStoreId: string) {
+    if (!supabase || !targetStoreId) return;
+
+    setHistoryLoading(true);
+    setHistoryError("");
+
+    try {
+      const { data, error: historyQueryError } = await supabase
+        .from("sales")
+        .select(
+          "id,store_id,receipt_number,customer_name,customer_phone,subtotal,discount_amount,total_amount,payment_method,amount_paid,change_amount,status,created_at",
+        )
+        .eq("store_id", targetStoreId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (historyQueryError) throw historyQueryError;
+
+      setSales((data || []) as Sale[]);
+    } catch (err) {
+      setHistoryError(
+        err instanceof Error
+          ? err.message
+          : "Gagal memuat riwayat transaksi.",
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  // Mengambil detail produk dari transaksi yang dipilih
+  async function loadSaleDetails(sale: Sale) {
+    if (!supabase) return;
+
+    setSelectedSale(sale);
+    setSaleItems([]);
+    setDetailLoading(true);
+    setHistoryError("");
+
+    try {
+      const { data, error: detailQueryError } = await supabase
+        .from("sale_items")
+        .select(
+          "id,sale_id,store_id,product_name,product_sku,unit,quantity,unit_price,line_total",
+        )
+        .eq("sale_id", sale.id)
+        .eq("store_id", sale.store_id);
+
+      if (detailQueryError) throw detailQueryError;
+
+      setSaleItems((data || []) as SaleItem[]);
+    } catch (err) {
+      setHistoryError(
+        err instanceof Error
+          ? err.message
+          : "Gagal memuat detail transaksi.",
+      );
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  // Memuat produk, identitas kasir, toko, dan riwayat transaksi
   async function loadProducts() {
     if (!supabase) {
       setError("Koneksi database belum tersedia.");
@@ -90,7 +189,9 @@ export function POSPage({
         await supabase.auth.getUser();
 
       if (userError) throw userError;
-      if (!userData.user) throw new Error("Silakan login kembali.");
+      if (!userData.user) {
+        throw new Error("Silakan login kembali.");
+      }
 
       const [membershipResult, profileResult] = await Promise.all([
         supabase
@@ -107,15 +208,21 @@ export function POSPage({
           .maybeSingle(),
       ]);
 
-      if (membershipResult.error) throw membershipResult.error;
+      if (membershipResult.error) {
+        throw membershipResult.error;
+      }
+
       if (!membershipResult.data) {
         throw new Error("Toko tidak ditemukan.");
       }
 
-      setStoreId(membershipResult.data.store_id);
-      setCashierName(
-        profileResult.data?.full_name || "Kasir",
-      );
+      const currentStoreId = membershipResult.data.store_id;
+
+      setStoreId(currentStoreId);
+      setCashierName(profileResult.data?.full_name || "Kasir");
+
+      // Riwayat otomatis dimuat ketika halaman kasir dibuka
+      await loadHistory(currentStoreId);
 
       const [productResult, storeResult] = await Promise.all([
         supabase
@@ -123,14 +230,14 @@ export function POSPage({
           .select(
             "id,store_id,name,sku,unit,selling_price,stock_quantity",
           )
-          .eq("store_id", membershipResult.data.store_id)
+          .eq("store_id", currentStoreId)
           .eq("is_active", true)
           .order("name"),
 
         supabase
           .from("stores")
           .select("name")
-          .eq("id", membershipResult.data.store_id)
+          .eq("id", currentStoreId)
           .maybeSingle(),
       ]);
 
@@ -237,6 +344,7 @@ export function POSPage({
     );
   }
 
+  // Memproses pembayaran dan menyimpan transaksi melalui RPC Supabase
   async function checkout() {
     if (!supabase || !storeId) return;
 
@@ -260,7 +368,6 @@ export function POSPage({
     setMessage("");
 
     try {
-      // Simpan salinan keranjang sebelum dikosongkan.
       const purchasedItems = cart.map((item) => ({ ...item }));
       const purchasedCustomerName = customerName.trim();
       const purchasedCustomerPhone = customerPhone.trim();
@@ -308,6 +415,7 @@ export function POSPage({
       setCustomerName("");
       setCustomerPhone("");
 
+      // Memuat ulang produk sekaligus memperbarui riwayat transaksi
       await loadProducts();
     } catch (err) {
       setError(
@@ -322,7 +430,6 @@ export function POSPage({
 
   function printReceipt() {
     if (!receipt) return;
-
     window.print();
   }
 
@@ -629,7 +736,6 @@ export function POSPage({
             onClick={() => void checkout()}
           >
             <CreditCard size={18} />
-
             {processing ? "Memproses transaksi..." : "Proses pembayaran"}
           </button>
 
@@ -638,6 +744,191 @@ export function POSPage({
           </p>
         </section>
       </div>
+
+      {/* RIWAYAT TRANSAKSI */}
+
+      <section className="pos-history">
+        <div className="pos-history-heading">
+          <div>
+            <h2>Riwayat transaksi</h2>
+            <p>Daftar transaksi yang tersimpan di database toko.</p>
+          </div>
+
+          <button
+            type="button"
+            className="pos-refresh"
+            onClick={() => void loadHistory(storeId)}
+            disabled={historyLoading || !storeId}
+          >
+            <RefreshCw size={15} />
+            {historyLoading ? "Memuat..." : "Muat ulang riwayat"}
+          </button>
+        </div>
+
+        {historyError && (
+          <div className="inventory-error">{historyError}</div>
+        )}
+
+        {historyLoading ? (
+          <div className="inventory-empty">
+            Memuat riwayat transaksi...
+          </div>
+        ) : sales.length === 0 ? (
+          <div className="inventory-empty">
+            Belum ada transaksi yang tersimpan.
+          </div>
+        ) : (
+          <div className="pos-history-table-wrap">
+            <table className="pos-history-table">
+              <thead>
+                <tr>
+                  <th>No. struk</th>
+                  <th>Tanggal</th>
+                  <th>Pelanggan</th>
+                  <th>Pembayaran</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {sales.map((sale) => (
+                  <tr key={sale.id}>
+                    <td>{sale.receipt_number}</td>
+                    <td>
+                      {new Date(sale.created_at).toLocaleString("id-ID")}
+                    </td>
+                    <td>{sale.customer_name || "-"}</td>
+                    <td>{paymentLabel(sale.payment_method)}</td>
+                    <td>
+                      {formatMoney(Number(sale.total_amount), currency)}
+                    </td>
+                    <td>
+                      <span className="pos-history-status">
+                        {sale.status}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="pos-history-detail-button"
+                        onClick={() => void loadSaleDetails(sale)}
+                      >
+                        Lihat detail
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {selectedSale && (
+          <div className="pos-history-detail">
+            <div className="pos-history-heading">
+              <div>
+                <h3>Detail transaksi</h3>
+                <p>No. struk: {selectedSale.receipt_number}</p>
+              </div>
+
+              <button
+                type="button"
+                className="pos-history-close"
+                onClick={() => {
+                  setSelectedSale(null);
+                  setSaleItems([]);
+                }}
+              >
+                Tutup
+              </button>
+            </div>
+
+            {detailLoading ? (
+              <div className="inventory-empty">
+                Memuat detail transaksi...
+              </div>
+            ) : saleItems.length === 0 ? (
+              <div className="inventory-empty">
+                Detail produk tidak ditemukan.
+              </div>
+            ) : (
+              <div className="pos-history-table-wrap">
+                <table className="pos-history-table">
+                  <thead>
+                    <tr>
+                      <th>Produk</th>
+                      <th>SKU</th>
+                      <th>Jumlah</th>
+                      <th>Harga</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {saleItems.map((item) => (
+                      <tr key={item.id}>
+                        <td>{item.product_name}</td>
+                        <td>{item.product_sku || "-"}</td>
+                        <td>
+                          {item.quantity} {item.unit}
+                        </td>
+                        <td>
+                          {formatMoney(Number(item.unit_price), currency)}
+                        </td>
+                        <td>
+                          {formatMoney(Number(item.line_total), currency)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="pos-history-totals">
+              <div>
+                <span>Subtotal</span>
+                <strong>
+                  {formatMoney(Number(selectedSale.subtotal), currency)}
+                </strong>
+              </div>
+
+              <div>
+                <span>Diskon</span>
+                <strong>
+                  -{formatMoney(
+                    Number(selectedSale.discount_amount),
+                    currency,
+                  )}
+                </strong>
+                </div>
+
+              <div>
+                <span>Total</span>
+                <strong>
+                  {formatMoney(Number(selectedSale.total_amount), currency)}
+                </strong>
+              </div>
+
+              <div>
+                <span>Dibayar</span>
+                <strong>
+                  {formatMoney(Number(selectedSale.amount_paid), currency)}
+                </strong>
+              </div>
+
+              <div>
+                <span>Kembalian</span>
+                <strong>
+                  {formatMoney(Number(selectedSale.change_amount), currency)}
+                </strong>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* STRUK KHUSUS CETAK THERMAL 58 MM */}
 
