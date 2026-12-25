@@ -1264,6 +1264,158 @@
     font-size: 8pt;
   }
 
+  /* RIWAYAT TRANSAKSI POS */
+
+.pos-history {
+  margin-top: 22px;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e8edf2;
+  border-radius: 13px;
+  min-width: 0;
+}
+
+.pos-history-heading,
+.pos-history-detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.pos-history-heading h2,
+.pos-history-detail-heading h3 {
+  margin: 0 0 5px;
+  color: #1b2c41;
+  font-size: 15px;
+}
+
+.pos-history-heading p,
+.pos-history-detail-heading p {
+  margin: 0;
+  color: #98a2ae;
+  font-size: 11px;
+}
+
+.pos-history-heading button,
+.pos-history-detail-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #e3e9ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #526277;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.pos-history-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.pos-history-table {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: collapse;
+}
+
+.pos-history-table th {
+  padding: 12px;
+  background: #f8fafc;
+  color: #8995a4;
+  text-align: left;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.pos-history-table td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #edf0f3;
+  color: #526277;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.pos-history-table td strong {
+  color: #26384c;
+}
+
+.pos-history-detail-button {
+  padding: 7px 10px;
+  border: 1px solid #cce9d9;
+  border-radius: 7px;
+  background: #edf9f2;
+  color: #168b59;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pos-history-status {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.pos-history-status.paid {
+  background: #eaf8f0;
+  color: #168653;
+}
+
+.pos-history-status.void {
+  background: #fff0ef;
+  color: #b53d37;
+}
+
+.pos-history-detail {
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid #e8edf2;
+  border-radius: 10px;
+  background: #fcfdfd;
+}
+
+.pos-history-detail-meta {
+  margin-bottom: 15px;
+  color: #647386;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.pos-history-total {
+  display: grid;
+  justify-content: end;
+  gap: 8px;
+  margin-top: 16px;
+  color: #647386;
+  font-size: 11px;
+}
+
+.pos-history-total p {
+  margin: 0;
+}
+
+.pos-history-total strong {
+  color: #168b59;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .pos-history {
+    padding: 14px;
+  }
+
+  .pos-history-heading,
+  .pos-history-detail-heading {
+    align-items: flex-start;
+  }
+}
   .receipt-footer small {
     font-size: 7pt;
   }
