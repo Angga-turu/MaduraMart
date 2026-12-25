@@ -9,6 +9,7 @@ import {
   CreditCard,
   CheckCircle2,
   RefreshCw,
+  Printer,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { formatMoney, type CurrencyCode } from "../../lib/currency";
@@ -38,6 +39,17 @@ type CheckoutResult = {
   change: number;
 };
 
+type PrintedReceipt = {
+  transaction: CheckoutResult;
+  items: CartItem[];
+  storeName: string;
+  cashierName: string;
+  customerName: string;
+  customerPhone: string;
+  paymentMethod: string;
+  createdAt: string;
+};
+
 export function POSPage({
   currency,
 }: {
@@ -46,6 +58,9 @@ export function POSPage({
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeId, setStoreId] = useState("");
+
+  const [storeName, setStoreName] = useState("Toko");
+  const [cashierName, setCashierName] = useState("Kasir");
 
   const [search, setSearch] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
@@ -58,7 +73,7 @@ export function POSPage({
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [receipt, setReceipt] = useState<CheckoutResult | null>(null);
+  const [receipt, setReceipt] = useState<PrintedReceipt | null>(null);
 
   async function loadProducts() {
     if (!supabase) {
@@ -77,30 +92,53 @@ export function POSPage({
       if (userError) throw userError;
       if (!userData.user) throw new Error("Silakan login kembali.");
 
-      const { data: membership, error: memberError } = await supabase
-        .from("store_members")
-        .select("store_id")
-        .eq("user_id", userData.user.id)
-        .limit(1)
-        .maybeSingle();
+      const [membershipResult, profileResult] = await Promise.all([
+        supabase
+          .from("store_members")
+          .select("store_id")
+          .eq("user_id", userData.user.id)
+          .limit(1)
+          .maybeSingle(),
 
-      if (memberError) throw memberError;
-      if (!membership) throw new Error("Toko tidak ditemukan.");
+        supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("id", userData.user.id)
+          .maybeSingle(),
+      ]);
 
-      setStoreId(membership.store_id);
+      if (membershipResult.error) throw membershipResult.error;
+      if (!membershipResult.data) {
+        throw new Error("Toko tidak ditemukan.");
+      }
 
-      const { data, error: productError } = await supabase
-        .from("products")
-        .select(
-          "id,store_id,name,sku,unit,selling_price,stock_quantity",
-        )
-        .eq("store_id", membership.store_id)
-        .eq("is_active", true)
-        .order("name");
+      setStoreId(membershipResult.data.store_id);
+      setCashierName(
+        profileResult.data?.full_name || "Kasir",
+      );
 
-      if (productError) throw productError;
+      const [productResult, storeResult] = await Promise.all([
+        supabase
+          .from("products")
+          .select(
+            "id,store_id,name,sku,unit,selling_price,stock_quantity",
+          )
+          .eq("store_id", membershipResult.data.store_id)
+          .eq("is_active", true)
+          .order("name"),
 
-      setProducts((data || []) as Product[]);
+        supabase
+          .from("stores")
+          .select("name")
+          .eq("id", membershipResult.data.store_id)
+          .maybeSingle(),
+      ]);
+
+      if (productResult.error) throw productResult.error;
+      if (storeResult.error) throw storeResult.error;
+
+      setProducts((productResult.data || []) as Product[]);
+      setStoreName(storeResult.data?.name || "Toko");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Gagal memuat produk.",
@@ -217,29 +255,30 @@ export function POSPage({
       return;
     }
 
-    if (paymentMethod === "cash" && paid < total) {
-      setError("Uang tunai yang diterima belum mencukupi.");
-      return;
-    }
-
     setProcessing(true);
     setError("");
     setMessage("");
 
     try {
+      // Simpan salinan keranjang sebelum dikosongkan.
+      const purchasedItems = cart.map((item) => ({ ...item }));
+      const purchasedCustomerName = customerName.trim();
+      const purchasedCustomerPhone = customerPhone.trim();
+      const purchasedPaymentMethod = paymentMethod;
+
       const { data, error: checkoutError } = await supabase.rpc(
         "checkout_sale",
         {
           p_store_id: storeId,
-          p_items: cart.map((item) => ({
+          p_items: purchasedItems.map((item) => ({
             product_id: item.id,
             quantity: item.quantity,
           })),
           p_discount: discountValue,
-          p_payment_method: paymentMethod,
+          p_payment_method: purchasedPaymentMethod,
           p_amount_paid: paid,
-          p_customer_name: customerName.trim() || null,
-          p_customer_phone: customerPhone.trim() || null,
+          p_customer_name: purchasedCustomerName || null,
+          p_customer_phone: purchasedCustomerPhone || null,
         },
       );
 
@@ -251,7 +290,17 @@ export function POSPage({
         throw new Error("Transaksi belum berhasil disimpan.");
       }
 
-      setReceipt(result);
+      setReceipt({
+        transaction: result,
+        items: purchasedItems,
+        storeName,
+        cashierName,
+        customerName: purchasedCustomerName,
+        customerPhone: purchasedCustomerPhone,
+        paymentMethod: purchasedPaymentMethod,
+        createdAt: new Date().toISOString(),
+      });
+
       setMessage("Transaksi berhasil disimpan.");
       setCart([]);
       setDiscount("0");
@@ -269,6 +318,18 @@ export function POSPage({
     } finally {
       setProcessing(false);
     }
+  }
+
+  function printReceipt() {
+    if (!receipt) return;
+
+    window.print();
+  }
+
+  function paymentLabel(method: string) {
+    if (method === "cash") return "Tunai";
+    if (method === "transfer") return "Transfer";
+    return "Lainnya";
   }
 
   return (
@@ -299,15 +360,30 @@ export function POSPage({
       {receipt && (
         <section className="pos-receipt-success">
           <CheckCircle2 size={23} />
-          <div>
+
+          <div className="pos-receipt-success-content">
             <strong>Transaksi berhasil!</strong>
-            <span>Nomor struk: {receipt.receipt_number}</span>
+
             <span>
-              Total: {formatMoney(receipt.total, currency)}
+              Nomor struk: {receipt.transaction.receipt_number}
             </span>
+
             <span>
-              Kembalian: {formatMoney(receipt.change, currency)}
+              Total: {formatMoney(receipt.transaction.total, currency)}
             </span>
+
+            <span>
+              Kembalian: {formatMoney(receipt.transaction.change, currency)}
+            </span>
+
+            <button
+              type="button"
+              className="pos-print-button"
+              onClick={printReceipt}
+            >
+              <Printer size={16} />
+              Cetak struk
+            </button>
           </div>
         </section>
       )}
@@ -323,6 +399,7 @@ export function POSPage({
 
           <div className="pos-search">
             <Search size={17} />
+
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -380,6 +457,7 @@ export function POSPage({
                 <ShoppingCart size={19} />
                 Keranjang
               </h2>
+
               <p>{cart.length} jenis produk</p>
             </div>
           </div>
@@ -396,6 +474,7 @@ export function POSPage({
                 <div className="pos-cart-item" key={item.id}>
                   <div className="pos-cart-item-info">
                     <strong>{item.name}</strong>
+
                     <span>
                       {formatMoney(
                         Number(item.selling_price),
@@ -550,6 +629,7 @@ export function POSPage({
             onClick={() => void checkout()}
           >
             <CreditCard size={18} />
+
             {processing ? "Memproses transaksi..." : "Proses pembayaran"}
           </button>
 
@@ -558,6 +638,132 @@ export function POSPage({
           </p>
         </section>
       </div>
+
+      {/* STRUK KHUSUS CETAK THERMAL 58 MM */}
+
+      {receipt && (
+        <section className="pos-print-area">
+          <div className="receipt-brand">
+            <h1>MADURAMART</h1>
+            <strong>{receipt.storeName}</strong>
+            <p>Bukti Transaksi Pembelian</p>
+          </div>
+
+          <div className="receipt-divider" />
+
+          <div className="receipt-meta">
+            <div>
+              <span>No. Struk</span>
+              <span>{receipt.transaction.receipt_number}</span>
+            </div>
+
+            <div>
+              <span>Tanggal</span>
+              <span>
+                {new Date(receipt.createdAt).toLocaleString("id-ID", {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
+              </span>
+            </div>
+
+            <div>
+              <span>Kasir</span>
+              <span>{receipt.cashierName}</span>
+            </div>
+
+            {receipt.customerName && (
+              <div>
+                <span>Pelanggan</span>
+                <span>{receipt.customerName}</span>
+              </div>
+            )}
+
+            {receipt.customerPhone && (
+              <div>
+                <span>Telepon</span>
+                <span>{receipt.customerPhone}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="receipt-divider" />
+
+          <div className="receipt-items">
+            {receipt.items.map((item) => (
+              <div className="receipt-item" key={item.id}>
+                <strong>{item.name}</strong>
+
+                <div>
+                  <span>
+                    {item.quantity} x{" "}
+                    {formatMoney(Number(item.selling_price), currency)}
+                  </span>
+
+                  <strong>
+                    {formatMoney(
+                      Number(item.selling_price) * item.quantity,
+                      currency,
+                    )}
+                  </strong>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="receipt-divider" />
+
+          <div className="receipt-totals">
+            <div>
+              <span>Subtotal</span>
+              <strong>
+                {formatMoney(receipt.transaction.subtotal, currency)}
+              </strong>
+            </div>
+
+            <div>
+              <span>Diskon</span>
+              <strong>
+                -{formatMoney(receipt.transaction.discount, currency)}
+              </strong>
+            </div>
+
+            <div className="receipt-grand-total">
+              <span>TOTAL</span>
+              <strong>
+                {formatMoney(receipt.transaction.total, currency)}
+              </strong>
+            </div>
+
+            <div>
+              <span>Metode bayar</span>
+              <strong>{paymentLabel(receipt.paymentMethod)}</strong>
+            </div>
+
+            <div>
+              <span>Dibayar</span>
+              <strong>
+                {formatMoney(receipt.transaction.amount_paid, currency)}
+              </strong>
+            </div>
+
+            <div>
+              <span>Kembalian</span>
+              <strong>
+                {formatMoney(receipt.transaction.change, currency)}
+              </strong>
+            </div>
+          </div>
+
+          <div className="receipt-divider" />
+
+          <div className="receipt-footer">
+            <strong>Terima kasih telah berbelanja!</strong>
+            <p>Simpan struk ini sebagai bukti transaksi.</p>
+            <small>Powered by MaduraMart</small>
+          </div>
+        </section>
+      )}
     </main>
   );
 }
