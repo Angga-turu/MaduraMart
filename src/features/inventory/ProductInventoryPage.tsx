@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { formatMoney, type CurrencyCode } from "../../lib/currency";
+import { StockMovementHistory } from "./StockMovementHistory";
 
 type Category = {
   id: string;
@@ -857,6 +858,10 @@ export function ProductInventoryPage({
           </div>
         )}
       </section>
+
+      {/* RIWAYAT PERGERAKAN STOK */}
+
+      <StockMovementHistory storeId={storeId} />
 
       {/* DAFTAR PRODUK */}
 
