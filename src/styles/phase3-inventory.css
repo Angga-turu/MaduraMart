@@ -468,6 +468,145 @@
     flex-direction: column;
   }
 
+  /* RIWAYAT PERGERAKAN STOK */
+
+.stock-history {
+  background: #ffffff;
+  border: 1px solid #e8eaf0;
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 22px;
+  min-width: 0;
+}
+
+.stock-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stock-history-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: #172033;
+}
+
+.stock-history-heading p {
+  margin: 0;
+  color: #7b8495;
+  font-size: 13px;
+}
+
+.stock-history-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #e1e5ed;
+  background: #ffffff;
+  color: #344054;
+  padding: 9px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stock-history-refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.stock-history-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.stock-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 950px;
+}
+
+.stock-history-table th {
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: #8992a3;
+  background: #f8f9fc;
+  white-space: nowrap;
+}
+
+.stock-history-table td {
+  padding: 14px;
+  border-bottom: 1px solid #eef0f4;
+  font-size: 12px;
+  color: #475467;
+  white-space: nowrap;
+}
+
+.stock-history-table td strong {
+  color: #172033;
+}
+
+.stock-history-table td small {
+  display: block;
+  margin-top: 4px;
+  color: #929aaa;
+  font-size: 11px;
+}
+
+.stock-movement-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.stock-movement-badge.incoming {
+  color: #16834b;
+  background: #e9f8ef;
+}
+
+.stock-movement-badge.outgoing {
+  color: #c24141;
+  background: #fff0f0;
+}
+
+.stock-quantity-positive {
+  color: #16834b !important;
+  font-weight: 700;
+}
+
+.stock-quantity-negative {
+  color: #c24141 !important;
+  font-weight: 700;
+}
+
+.stock-history-footer {
+  margin-top: 14px;
+  color: #8992a3;
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  .stock-history {
+    padding: 15px;
+  }
+
+  .stock-history-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
   .category-form-actions {
     justify-content: flex-end;
   }
