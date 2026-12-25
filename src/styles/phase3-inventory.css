@@ -1087,3 +1087,184 @@
   height: 18px;
   flex-shrink: 0;
 }
+
+
+/* ==========================================
+   MADURAMART - STRUK THERMAL 58 MM
+========================================== */
+
+.pos-print-area {
+  display: none;
+}
+
+.pos-print-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  margin-top: 9px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 7px;
+  background: #168b59;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pos-print-button:hover {
+  background: #11764b;
+}
+
+@media print {
+  @page {
+    size: 58mm auto;
+    margin: 2mm;
+  }
+
+  html,
+  body {
+    width: 54mm !important;
+    min-width: 54mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .pos-print-area,
+  .pos-print-area * {
+    visibility: visible !important;
+  }
+
+  .pos-print-area {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 54mm !important;
+    margin: 0 !important;
+    padding: 0 1mm 3mm !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: Arial, sans-serif !important;
+    font-size: 9pt !important;
+    line-height: 1.35 !important;
+    box-sizing: border-box !important;
+  }
+
+  .receipt-brand {
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .receipt-brand h1 {
+    margin: 0 0 4px;
+    font-size: 17pt;
+    font-weight: 900;
+    letter-spacing: 1px;
+  }
+
+  .receipt-brand strong {
+    display: block;
+    font-size: 11pt;
+    overflow-wrap: anywhere;
+  }
+
+  .receipt-brand p {
+    margin: 4px 0 0;
+    font-size: 8pt;
+  }
+
+  .receipt-divider {
+    border-top: 1px dashed #000000;
+    margin: 8px 0;
+    width: 100%;
+  }
+
+  .receipt-meta {
+    display: grid;
+    gap: 4px;
+  }
+
+  .receipt-meta > div,
+  .receipt-totals > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .receipt-meta span:last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .receipt-items {
+    display: grid;
+    gap: 8px;
+  }
+
+  .receipt-item {
+    display: grid;
+    gap: 3px;
+  }
+
+  .receipt-item > strong {
+    font-size: 9pt;
+    overflow-wrap: anywhere;
+  }
+
+  .receipt-item > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 5px;
+    font-size: 8pt;
+  }
+
+  .receipt-item > div strong {
+    text-align: right;
+  }
+
+  .receipt-totals {
+    display: grid;
+    gap: 5px;
+  }
+
+  .receipt-totals > div {
+    font-size: 8.5pt;
+  }
+
+  .receipt-grand-total {
+    border-top: 1px dashed #000000;
+    border-bottom: 1px dashed #000000;
+    padding: 7px 0;
+    margin: 3px 0;
+    font-size: 11pt !important;
+    font-weight: 900;
+  }
+
+  .receipt-footer {
+    text-align: center;
+    padding-top: 5px;
+  }
+
+  .receipt-footer strong {
+    display: block;
+    font-size: 9pt;
+  }
+
+  .receipt-footer p {
+    margin: 5px 0;
+    font-size: 8pt;
+  }
+
+  .receipt-footer small {
+    font-size: 7pt;
+  }
+}
