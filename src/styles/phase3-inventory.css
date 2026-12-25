@@ -1072,3 +1072,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Fix ukuran ikon pada Riwayat Pergerakan Stok & Kategori */
+.stock-history-heading h2 svg,
+.stock-history-refresh svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.category-management-heading h2 svg,
+.category-management-heading > button svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
