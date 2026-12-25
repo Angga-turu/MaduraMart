@@ -324,7 +324,12 @@
     flex-direction: column;
   }
 
-  /* Category Management */
+  .inventory-search-box {
+    width: 100%;
+  }
+}
+
+/* Category Management */
 
 .category-management {
   margin-bottom: 24px;
@@ -340,6 +345,12 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 18px;
+}
+
+.category-management-heading svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .category-management-heading h2 {
@@ -459,9 +470,5 @@
 
   .category-form-actions {
     justify-content: flex-end;
-  }
-}
-  .inventory-search-box {
-    width: 100%;
   }
 }
